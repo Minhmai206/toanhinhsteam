@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Điều Khiển Bot Toán Học</title>
+    <style>
+        /* CHỦ ĐỀ ROBOT - DARK MODE NEON VỚI ẢNH NỀN */
+        body { 
+            font-family: 'Courier New', Courier, monospace; 
+            margin: 0; 
+            color: #f8fafc;
+            /* Thêm ảnh nền vũ trụ */
+            background: url('https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=80&w=2048&auto=format&fit=crop') no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Làm trong suốt nền của các màn hình để lộ ảnh vũ trụ */
+        .screen { 
+            display: none; 
+            padding: 20px; 
+            max-width: 1100px; 
+            margin: 20px auto; 
+            background: rgba(30, 41, 59, 0.92); /* Độ trong suốt 92% */
+            backdrop-filter: blur(5px); /* Hiệu ứng làm mờ nền */
+            flex: 1;
+            width: 100%;
+            box-sizing: border-box;
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.4); 
+            border: 2px solid #334155; 
+            border-radius: 12px;
+        }
+        .active { display: block; }
+        h1, h2 { color: #06b6d4; text-align: center; text-shadow: 0 0 10px rgba(6,182,212,0.5); text-transform: uppercase; }
+        
+        button { background: #0891b2; color: white; border: 1px solid #06b6d4; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; font-family: 'Courier New', Courier, monospace; text-transform: uppercase; transition: all 0.3s; box-shadow: 0 0 10px rgba(8,145,178,0.4); }
+        button:hover { background: #06b6d4; box-shadow: 0 0 15px rgba(6,182,212,0.8); transform: translateY(-2px); }
+        
+        input[type="text"], input[type="password"], input[type="number"] { padding: 10px; margin: 5px 0; background: rgba(15, 23, 42, 0.8); border: 1px solid #06b6d4; border-radius: 4px; color: #06b6d4; font-family: 'Courier New', Courier, monospace; outline: none; }
+        input::placeholder { color: #475569; }
+        input:focus { box-shadow: 0 0 8px rgba(6,182,212,0.5); }
+        
+        #authScreen { max-width: 450px; margin-top: 10vh; border-radius: 10px; border: 2px solid #06b6d4; }
+        .tabs { display: flex; margin-bottom: 20px; }
+        .tabs button { flex: 1; border-radius: 0; background: rgba(51, 65, 85, 0.8); color: #94a3b8; border: none; box-shadow: none; }
+        .tabs button.active-tab { background: #0891b2; color: white; border-bottom: 2px solid #fff; }
+        
+        .user-bar { display: flex; justify-content: space-between; align-items: center; background: rgba(2, 6, 23, 0.9); color: #06b6d4; padding: 15px 20px; border-bottom: 2px solid #06b6d4; text-transform: uppercase; font-weight: bold; backdrop-filter: blur(5px); }
+        .energy { color: #f97316; font-weight: bold; font-size: 1.2em; text-shadow: 0 0 8px rgba(249,115,22,0.6); }
+        
+        .menu-buttons { display: flex; gap: 20px; justify-content: center; margin-top: 50px; flex-wrap: wrap; }
+        .menu-buttons button { padding: 25px; font-size: 1.1em; flex: 1; min-width: 250px; max-width: 300px; background: rgba(30, 41, 59, 0.8); border: 2px solid #0891b2; display: flex; flex-direction: column; align-items: center; gap: 15px; border-radius: 12px; }
+        .menu-buttons button:hover { background: rgba(8, 145, 178, 0.9); }
+
+        /* Icon cho các module */
+        .module-icon { width: 80px; height: 80px; object-fit: contain; filter: drop-shadow(0 0 8px #06b6d4); transition: transform 0.3s; }
+        .menu-buttons button:hover .module-icon { transform: scale(1.1); }
+
+        /* Layout Chế độ */
+        .layout { display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap; }
+        .toolbox { background: rgba(15, 23, 42, 0.8); padding: 15px; border: 2px solid #334155; border-radius: 5px; width: 250px; }
+        .workspace { background: rgba(15, 23, 42, 0.8); padding: 15px; border: 2px dashed #06b6d4; border-radius: 5px; flex: 1; min-height: 400px; min-width: 300px; }
+        .canvas-container { flex: 1.5; position: relative; min-width: 500px; text-align: center; }
+        
+        canvas { background: rgba(2, 6, 23, 0.9); border: 2px solid #06b6d4; cursor: crosshair; box-shadow: inset 0 0 20px rgba(6,182,212,0.2); border-radius: 8px; max-width: 100%; }
+        
+        /* Drag & Drop Blocks */
+        .block { background: #334155; color: #38bdf8; padding: 10px; margin: 8px 0; border-radius: 4px; cursor: grab; font-weight: bold; border: 1px solid #38bdf8; }
+        .block:active { cursor: grabbing; }
+        .ws-block { background: #0891b2; color: white; padding: 10px; margin: 5px 0; border-radius: 4px; display: flex; align-items: center; gap: 10px; cursor: move; }
+        .ws-block input { width: 60px; padding: 5px; border: 1px solid #fff; background: #fff; border-radius: 3px; color: #000; font-weight: bold; }
+        .delete-btn { background: #ef4444; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; margin-left: auto; color: white; box-shadow: none; }
+
+        .quiz-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1e293b; padding: 25px; box-shadow: 0 0 40px rgba(6,182,212,0.8); border-radius: 10px; z-index: 100; text-align: center; border: 2px solid #06b6d4; width: 350px; display: none; }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 99; display: none; backdrop-filter: blur(3px); }
+        .character-img { position: absolute; width: 50px; height: 50px; transform: translate(-50%, -50%); display: none; z-index: 10; filter: drop-shadow(0 0 5px #06b6d4); }
+        
+        .hint-text { color: #fbbf24; font-style: italic; font-size: 0.9em; margin-bottom: 10px; }
+        .upload-box { background: rgba(15, 23, 42, 0.8); padding: 10px; border: 1px solid #334155; border-radius: 5px; margin-bottom: 15px; color: #94a3b8; }
+
+        /* CSS Chân trang (Footer) */
+        .footer {
+            margin-top: auto;
+            text-align: center;
+            padding: 15px;
+            background: rgba(2, 6, 23, 0.9);
+            color: #64748b;
+            border-top: 2px solid #06b6d4;
+            font-size: 0.85em;
+            backdrop-filter: blur(5px);
+        }
+        .footer p { margin: 5px 0; }
+        .footer .highlight { color: #06b6d4; }
+    </style>
+</head>
+<body>
+
+    <!-- Thanh User -->
+    <div id="userBar" class="user-bar" style="display: none;">
+        <div>CHỈ HUY: <span id="displayUser" style="color: #fff;"></span></div>
+        <div>LÕI NĂNG LƯỢNG: <span id="displayEnergy" class="energy">0 ⚡</span></div>
+        <button onclick="logout()" style="background: #ef4444; border-color: #dc2626; box-shadow: none;">Ngắt Kết Nối</button>
+    </div>
+
+    <!-- Đăng nhập -->
+    <div id="authScreen" class="screen active">
+        <h1>TRẠM KHÔNG GIAN</h1>
+        <p style="text-align: center; color: #94a3b8; margin-top: -10px; margin-bottom: 20px;">Hệ Thống Phân Tích & Điều Khiển</p>
+        <div class="tabs">
+            <button class="active-tab" onclick="switchAuth('login')">Đăng nhập</button>
+            <button onclick="switchAuth('register')">Cấp quyền mới</button>
+        </div>
+        <input type="text" id="username" placeholder="Mã định danh (Tên đăng nhập)" style="width: 100%; box-sizing: border-box;">
+        <input type="password" id="password" placeholder="Mật mã lõi (Mật khẩu)" style="width: 100%; box-sizing: border-box;">
+        <button id="authBtn" style="width: 100%; margin-top: 15px;" onclick="handleAuth()">TRUY CẬP</button>
+        <p id="authMsg" style="color: #ef4444; text-align: center; font-weight: bold; margin-top: 10px;"></p>
+    </div>
+
+    <!-- Menu -->
+    <div id="menuScreen" class="screen">
+        <h2>HỆ THỐNG ĐIỀU KHIỂN BOT</h2>
+        <div class="menu-buttons">
+            <button onclick="openMode1()">
+                <img src="https://cdn-icons-png.flaticon.com/512/6124/6124996.png" class="module-icon" alt="Module 1">
+                <span>[ MODULE 1 ]<br>Lắp ráp Tự do</span>
+            </button>
+            <button onclick="openMode2()">
+                <img src="https://cdn-icons-png.flaticon.com/512/8002/8002161.png" class="module-icon" alt="Module 2">
+                <span>[ MODULE 2 ]<br>Giải mã Tọa độ</span>
+            </button>
+            <button onclick="openMode3()">
+                <img src="https://cdn-icons-png.flaticon.com/512/2933/2933245.png" class="module-icon" alt="Module 3">
+                <span>[ MODULE 3 ]<br>Ứng dụng Đời sống</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- CHẾ ĐỘ 1 -->
+    <div id="mode1Screen" class="screen">
+        <button onclick="goMenu()" style="background: #475569; border-color: #334155;">🔙 Về Trung Tâm</button>
+        <h2>MODULE 1: Lập Trình Hành Trình Bot</h2>
+        
+        <div class="upload-box">
+            <label><b>[Nạp hình dáng Bot]:</b></label>
+            <input type="file" accept="image/*" onchange="loadCharacter(event, 'charImg1')">
+        </div>
+
+        <div class="layout">
+            <div class="toolbox">
+                <h3 style="color:#06b6d4; border-bottom: 1px solid #334155; padding-bottom: 5px;">Kho Lệnh</h3>
+                <div class="block" draggable="true" ondragstart="drag(event, 'start')">▶ Bắt Đầu Nguồn</div>
+                <div class="block" draggable="true" ondragstart="drag(event, 'forward')">⬆ Tiến tới...cm</div>
+                <div class="block" draggable="true" ondragstart="drag(event, 'left')">↰ Đảo Trái (90°)</div>
+                <div class="block" draggable="true" ondragstart="drag(event, 'right')">↱ Đảo Phải (90°)</div>
+                <div class="block" draggable="true" ondragstart="drag(event, 'turnAngle')">↻ Chỉnh Góc...Độ</div>
+                <div class="block" draggable="true" ondragstart="drag(event, 'stop')">⏹ Ngắt Nguồn</div>
+            </div>
+
+            <div class="workspace" ondrop="drop(event)" ondragover="allowDrop(event)">
+                <h3 style="color:#06b6d4; border-bottom: 1px solid #334155; padding-bottom: 5px;">Bảng Vi Mạch (Thả Lệnh)</h3>
+                <div id="workspaceList" style="min-height: 250px; padding-bottom: 20px;"></div>
+                <button onclick="runCode()" style="background: #10b981; border-color: #059669; width: 100%; padding: 15px;">▶ THỰC THI CHUỖI LỆNH</button>
+                <button onclick="clearWorkspace()" style="background: #ef4444; border-color: #dc2626; width: 100%; margin-top: 10px;">🗑 RESET VI MẠCH</button>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="canvasM1" width="500" height="400"></canvas>
+                <img id="charImg1" class="character-img" src="">
+            </div>
+        </div>
+    </div>
+
+    <!-- CHẾ ĐỘ 2 -->
+    <div id="mode2Screen" class="screen">
+        <button onclick="goMenu()" style="background: #475569; border-color: #334155;">🔙 Về Trung Tâm</button>
+        <h2>MODULE 2: Giải Mã Tọa Độ - Cấp độ <span id="levelDisplay">1</span>/5</h2>
+        <p style="text-align: center; color: #f97316; font-weight: bold;">(Cảnh báo: Đợi Bot quét xong sơ đồ trước khi giải mã mảnh ghép!)</p>
+        
+        <div class="upload-box" style="text-align: center;">
+            <label><b>[Nạp hình dáng Bot]:</b></label>
+            <input type="file" accept="image/*" onchange="loadCharacter(event, 'charImg2')">
+        </div>
+
+        <div style="display: flex; justify-content: center; position: relative;">
+            <canvas id="canvasM2" width="600" height="450"></canvas>
+            <img id="charImg2" class="character-img" src="">
+        </div>
+    </div>
+
+    <!-- CHẾ ĐỘ 3 -->
+    <div id="mode3Screen" class="screen">
+        <button onclick="goMenu()" style="background: #475569; border-color: #334155;">🔙 Về Trung Tâm</button>
+        <h2>MODULE 3: Giải Mã Kiến Trúc Thực Tế</h2>
+        <p style="text-align: center; color: #f97316; font-weight: bold;">(Hệ thống Radar đang bật: Bấm vào các bộ phận của công trình để phân tích thông số!)</p>
+        
+        <div style="text-align: center; margin-top: 20px;">
+            <!-- Lưu ý: Bạn cần đảm bảo file banchuan.png vẫn nằm cùng thư mục -->
+            <img src="banchuan.png" usemap="#architectureMap" style="max-width: 100%; border: 2px solid #06b6d4; border-radius: 8px; cursor: crosshair;">
+            
+            <map name="architectureMap">
+                <!-- THÁP CHĂM -->
+                <area shape="rect" coords="80,250,220,400" alt="Thân Tháp" title="Thân Tháp Chăm (Hình chữ nhật)" onclick="openRealLifeQuiz('Thân Tháp Chăm', 'HinhChuNhat')">
+                <area shape="poly" coords="150,50,70,250,230,250" alt="Mái Tháp" title="Mái Tháp Chăm (Hình thang cân)" onclick="openRealLifeQuiz('Tầng Mái Tháp', 'HinhThangCan')">
+                
+                <!-- NHÀ RÔNG -->
+                <area shape="poly" coords="450,150,650,150,700,280,400,280" alt="Mái Nhà Rông" title="Mái Nhà Rông (Hình thang cân)" onclick="openRealLifeQuiz('Mái Nhà Rông', 'HinhThangCan')">
+                <area shape="rect" coords="420,280,680,380" alt="Vách Nhà Rông" title="Vách Nhà Rông (Hình chữ nhật)" onclick="openRealLifeQuiz('Vách/Sàn Nhà Rông', 'HinhChuNhat')">
+                <area shape="rect" coords="420,380,680,500" alt="Cột Nhà Rông" title="Cột Nhà Rông (Hình chữ nhật)" onclick="openRealLifeQuiz('Cột Nhà Rông', 'HinhChuNhat')">
+            </map>
+        </div>
+    </div>
+
+    <!-- POPUP TOÁN HỌC -->
+    <div class="overlay" id="quizOverlay"></div>
+    <div class="quiz-popup" id="quizPopup">
+        <h3 id="quizTitle" style="color: #06b6d4; margin-top: 0;">Trạm Phân Tích Thông Số</h3>
+        <p id="quizParams" style="color: #f8fafc; font-weight: bold; background: rgba(15, 23, 42, 0.8); padding: 10px; border-radius: 4px;"></p>
+        <p id="quizHint" class="hint-text"></p>
+        
+        <div style="text-align: left; margin-top: 15px;">
+            <label style="color: #94a3b8;"><b>Chu vi bề mặt (C):</b></label>
+            <input type="number" id="ansPerimeter" placeholder="Nhập chu vi..." style="width: 100%; box-sizing: border-box;">
+            
+            <label style="color: #94a3b8; display: block; margin-top: 10px;"><b>Diện tích bề mặt (S):</b></label>
+            <input type="number" id="ansArea" placeholder="Nhập diện tích..." style="width: 100%; box-sizing: border-box;">
+        </div>
+        <button onclick="checkAnswer()" style="margin-top: 20px; width: 100%; background: #10b981; border-color: #059669;">NẠP DỮ LIỆU</button>
+        <p id="quizFeedback" style="font-weight: bold; margin-top: 15px; min-height: 20px;"></p>
+    </div>
+
+    <!-- CHÂN TRANG -->
+    <footer class="footer">
+        <p>© 2026 STEAM Với Toán Hình Học <span class="highlight">|</span> Trường THCS Lương Thế Vinh Phường Quy Nhơn Tỉnh Gia Lai</p>
+        <p>Phát triển bởi <span class="highlight">Nguyễn Thị Bích Thơ</span>-2026</p>
+    </footer>
+
+    <!-- FIREBASE MODULE & LOGIC -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBR0Oo33p-gOkYpQbxDXdk1VtJipn3m3Fo",
+            authDomain: "toan6-f4d42.firebaseapp.com",
+            projectId: "toan6-f4d42",
+            storageBucket: "toan6-f4d42.firebasestorage.app",
+            messagingSenderId: "391625915689",
+            appId: "1:391625915689:web:61dcaa06d918320c4e8b38",
+            measurementId: "G-32SD1BFPWZ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUserId = null;
+        let currentUserName = "";
+        let currentEnergy = 0;
+        let isLoginTab = true;
+
+        window.switchAuth = (type) => {
+            isLoginTab = type === 'login';
+            document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active-tab'));
+            event.target.classList.add('active-tab');
+            document.getElementById('authBtn').innerText = isLoginTab ? "TRUY CẬP" : "THIẾT LẬP MỚI";
+            document.getElementById('authMsg').innerText = "";
+        };
+
+        window.handleAuth = async () => {
+            let u = document.getElementById('username').value.trim();
+            let p = document.getElementById('password').value.trim();
+            let msg = document.getElementById('authMsg');
+            
+            if(!u || !p) return msg.innerText = "Lỗi: Dữ liệu trống!";
+            msg.innerText = "Đang kết nối hệ thống...";
+
+            let email = u.includes('@') ? u : `${u}@trạmbot.vn`;
+
+            try {
+                if (isLoginTab) {
+                    const userCredential = await signInWithEmailAndPassword(auth, email, p);
+                    fetchUserData(userCredential.user);
+                } else {
+                    const userCredential = await createUserWithEmailAndPassword(auth, email, p);
+                    await setDoc(doc(db, "users", userCredential.user.uid), {
+                        username: u,
+                        energy: 0
+                    });
+                    fetchUserData(userCredential.user);
+                }
+            } catch(error) {
+                if(error.code === 'auth/email-already-in-use') msg.innerText = "Mã định danh đã tồn tại!";
+                else if(error.code === 'auth/invalid-credential') msg.innerText = "Sai mã định danh hoặc mật mã lõi!";
+                else if(error.code === 'auth/weak-password') msg.innerText = "Mật mã quá yếu (cần 6 ký tự)!";
+                else msg.innerText = "Lỗi hệ thống: " + error.code;
+            }
+        };
+
+        async function fetchUserData(user) {
+            const docRef = doc(db, "users", user.uid);
+            const docSnap = await getDoc(docRef);
+            if (docSnap.exists()) {
+                let data = docSnap.data();
+                loginSuccess(data.username, data.energy, user.uid);
+            } else {
+                loginSuccess(user.email.split('@')[0], 0, user.uid);
+            }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) { fetchUserData(user); }
+        });
+
+        function loginSuccess(name, energy, uid) {
+            currentUserId = uid;
+            currentUserName = name;
+            currentEnergy = energy;
+            
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('menuScreen').classList.add('active');
+            document.getElementById('userBar').style.display = 'flex';
+            updateStarsDisplay(currentEnergy);
+            document.getElementById('authMsg').innerText = "";
+        }
+
+        window.logout = () => {
+            signOut(auth).then(() => { location.reload(); });
+        };
+
+        window.goMenu = () => {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('menuScreen').classList.add('active');
+        };
+
+        function updateStarsDisplay(e) {
+            document.getElementById('displayUser').innerText = currentUserName;
+            document.getElementById('displayEnergy').innerText = e + " ⚡";
+        }
+
+        window.addStar = async () => {
+            if(!currentUserId) return;
+            currentEnergy += 1;
+            updateStarsDisplay(currentEnergy);
+            try {
+                const userRef = doc(db, "users", currentUserId);
+                await updateDoc(userRef, { energy: currentEnergy });
+            } catch(e) { console.error("Lỗi cập nhật năng lượng:", e); }
+        };
+
+        window.loadCharacter = (event, imgId) => {
+            const img = document.getElementById(imgId);
+            img.src = URL.createObjectURL(event.target.files[0]);
+        };
+
+        // MODE 1
+        window.allowDrop = (ev) => { ev.preventDefault(); };
+        window.drag = (ev, type) => { ev.dataTransfer.setData("type", type); };
+        window.drop = (ev) => {
+            ev.preventDefault();
+            let type = ev.dataTransfer.getData("type");
+            if(!type) return;
+            
+            let list = document.getElementById('workspaceList');
+            let div = document.createElement('div');
+            div.className = 'ws-block';
+            div.dataset.type = type;
+
+            let innerHTML = "";
+            if(type === 'start') innerHTML = "▶ Bắt Đầu Nguồn";
+            else if(type === 'stop') innerHTML = "⏹ Ngắt Nguồn";
+            else if(type === 'left') innerHTML = "↰ Đảo Trái (90°)";
+            else if(type === 'right') innerHTML = "↱ Đảo Phải (90°)";
+            else if(type === 'forward') innerHTML = `⬆ Tiến tới <input type="number" value="100" class="cmd-val"> cm`;
+            else if(type === 'turnAngle') innerHTML = `↻ Chỉnh Góc <input type="number" value="60" class="cmd-val"> °`;
+
+            innerHTML += `<button class="delete-btn" onclick="this.parentElement.remove()">X</button>`;
+            div.innerHTML = innerHTML;
+            list.appendChild(div);
+        };
+
+        window.clearWorkspace = () => {
+            document.getElementById('workspaceList').innerHTML = "";
+            let canvas = document.getElementById('canvasM1');
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('charImg1').style.display = 'none';
+        };
+
+        window.runCode = async () => {
+            let blocks = document.querySelectorAll('#workspaceList .ws-block');
+            if(blocks.length < 2 || blocks[0].dataset.type !== 'start' || blocks[blocks.length-1].dataset.type !== 'stop') {
+                return alert("Hệ thống báo lỗi: Chuỗi mạch phải Bắt Đầu Nguồn và kết thúc bằng Ngắt Nguồn!");
+            }
+
+            const canvas = document.getElementById('canvasM1');
+            const ctx = canvas.getContext('2d');
+            const charImg = document.getElementById('charImg1');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            let x = 250, y = 200, angle = 0;
+            let drawnPolygon = [{x, y}];
+            
+            charImg.style.display = 'block';
+            charImg.style.left = x + 'px';
+            charImg.style.top = y + 'px';
+
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.strokeStyle = "#06b6d4"; 
+            ctx.lineWidth = 4;
+
+            for(let i=1; i<blocks.length-1; i++) {
+                let type = blocks[i].dataset.type;
+                let val = blocks[i].querySelector('.cmd-val') ? parseFloat(blocks[i].querySelector('.cmd-val').value) : 0;
+
+                if(type === 'forward') {
+                    let rad = angle * Math.PI / 180;
+                    x += val * Math.cos(rad);
+                    y += val * Math.sin(rad);
+                    ctx.lineTo(x, y);
+                    drawnPolygon.push({x, y});
+                    
+                    charImg.style.left = x + 'px';
+                    charImg.style.top = y + 'px';
+                    ctx.stroke();
+                    await new Promise(r => setTimeout(r, 600)); 
+                }
+                else if(type === 'left') angle -= 90;
+                else if(type === 'right') angle += 90;
+                else if(type === 'turnAngle') angle += val; 
+            }
+
+            let last = drawnPolygon[drawnPolygon.length-1];
+            let first = drawnPolygon[0];
+            if(Math.abs(last.x - first.x) < 1 && Math.abs(last.y - first.y) < 1) drawnPolygon.pop(); 
+
+            if(drawnPolygon.length >= 3) {
+                setTimeout(() => window.openQuiz(drawnPolygon, "Mode1"), 800);
+            } else {
+                alert("Cảnh báo: Hành trình Bot chưa khép kín thành một hình phẳng!");
+            }
+        };
+
+        // MODE 2
+        let currentLevel = 1, isDrawingMode2 = false;
+        let m2Shapes = [], shapesCompleted = 0;
+        
+        const levelsData = [
+            [
+                { type: 'Hình vuông', points: [{x: 200, y: 250}, {x: 400, y: 250}, {x: 400, y: 400}, {x: 200, y: 400}], color: 'rgba(254, 240, 138, 0.7)', hint: "Dữ liệu: Các cạnh của mảnh này hoàn toàn bằng nhau." },
+                { type: 'Hình bình hành', points: [{x: 250, y: 150}, {x: 450, y: 150}, {x: 400, y: 250}, {x: 200, y: 250}], color: 'rgba(248, 113, 113, 0.7)', hint: "Dữ liệu: Chiều cao vuông góc của mảnh này là 100 cm." }
+            ],
+            [
+                { type: 'Hình thang cân', points: [{x: 150, y: 300}, {x: 450, y: 300}, {x: 350, y: 400}, {x: 250, y: 400}], color: 'rgba(167, 139, 250, 0.7)', hint: "Dữ liệu: Chiều cao bề mặt là 100 cm." },
+                { type: 'Hình tam giác vuông', points: [{x: 300, y: 100}, {x: 300, y: 280}, {x: 180, y: 280}], color: 'rgba(251, 146, 60, 0.7)', hint: "Dữ liệu: Cặp cạnh góc vuông đo được 120cm và 180cm." },
+                { type: 'Hình tam giác vuông', points: [{x: 310, y: 120}, {x: 450, y: 280}, {x: 310, y: 280}], color: 'rgba(244, 114, 182, 0.7)', hint: "Dữ liệu: Cặp cạnh góc vuông đo được 140cm và 160cm." }
+            ]
+        ];
+
+        window.openMode1 = () => { window.goMenu(); document.getElementById('menuScreen').classList.remove('active'); document.getElementById('mode1Screen').classList.add('active'); };
+        window.openMode2 = () => { 
+            window.goMenu(); 
+            document.getElementById('menuScreen').classList.remove('active'); 
+            document.getElementById('mode2Screen').classList.add('active'); 
+            currentLevel = 1; loadLevel(); 
+        };
+
+        async function loadLevel() {
+            document.getElementById('levelDisplay').innerText = currentLevel;
+            shapesCompleted = 0;
+            m2Shapes = JSON.parse(JSON.stringify(levelsData[currentLevel - 1]));
+            m2Shapes.forEach(s => s.completed = false);
+            await drawMode2Animated(); 
+        }
+
+        async function drawMode2Animated() {
+            isDrawingMode2 = true; 
+            const canvas = document.getElementById('canvasM2');
+            const ctx = canvas.getContext('2d');
+            const charImg = document.getElementById('charImg2');
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            charImg.style.display = 'block';
+
+            for (let s = 0; s < m2Shapes.length; s++) {
+                let shape = m2Shapes[s];
+                let pts = shape.points;
+                
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                charImg.style.left = pts[0].x + 'px';
+                charImg.style.top = pts[0].y + 'px';
+                await new Promise(r => setTimeout(r, 400));
+
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 3;
+
+                for(let i=1; i<=pts.length; i++) {
+                    let nextP = i === pts.length ? pts[0] : pts[i]; 
+                    ctx.lineTo(nextP.x, nextP.y);
+                    ctx.stroke();
+                    
+                    charImg.style.left = nextP.x + 'px';
+                    charImg.style.top = nextP.y + 'px';
+                    await new Promise(r => setTimeout(r, 400));
+                }
+                
+                ctx.fillStyle = shape.color;
+                ctx.fill();
+            }
+            charImg.style.display = 'none';
+            isDrawingMode2 = false; 
+        }
+
+        document.getElementById('canvasM2').addEventListener('click', function(event) {
+            if(isDrawingMode2) return; 
+
+            const rect = this.getBoundingClientRect();
+            const mouseX = event.clientX - rect.left;
+            const mouseY = event.clientY - rect.top;
+            const ctx = this.getContext('2d');
+
+            for (let i = 0; i < m2Shapes.length; i++) {
+                let shape = m2Shapes[i];
+                if(shape.completed) continue;
+
+                ctx.beginPath();
+                ctx.moveTo(shape.points[0].x, shape.points[0].y);
+                shape.points.forEach(p => ctx.lineTo(p.x, p.y));
+                ctx.closePath();
+
+                if (ctx.isPointInPath(mouseX, mouseY)) {
+                    activeShapeIndex = i;
+                    window.openQuiz(shape.points, "Mode2", shape.type, shape.hint);
+                    break;
+                }
+            }
+        });
+
+        // MODE 3: Ứng dụng Đời sống
+        window.openMode3 = () => { 
+            window.goMenu(); 
+            document.getElementById('menuScreen').classList.remove('active'); 
+            document.getElementById('mode3Screen').classList.add('active'); 
+        };
+
+        window.openRealLifeQuiz = (partName, shapeType) => {
+            currentQuizMode = "Mode3";
+            document.getElementById('quizTitle').innerText = `PHÂN TÍCH: ${partName}`;
+            
+            let paramsText = "";
+            let hintText = "";
+
+            expectedAns.perimeter = 0;
+            expectedAns.area = 0;
+
+            if (shapeType === 'HinhChuNhat') {
+                let rong = Math.floor(Math.random() * 8) + 3;
+                let dai = rong + Math.floor(Math.random() * 10) + 2;
+                
+                expectedAns.perimeter = (dai + rong) * 2;
+                expectedAns.area = dai * rong;
+                
+                paramsText = `[RADAR] Chiều dài: ${dai}m, Chiều rộng: ${rong}m.`;
+                hintText = "Gợi ý: Radar nhận diện đây là một bề mặt Hình Chữ Nhật.";
+                
+            } else if (shapeType === 'HinhThangCan') {
+                let dayBe = Math.floor(Math.random() * 5) + 4;
+                let dayLon = dayBe + Math.floor(Math.random() * 6) + 4;
+                let chieuCao = Math.floor(Math.random() * 6) + 4;
+                
+                let canhGocVuong = (dayLon - dayBe) / 2;
+                let canhBen = Math.round(Math.sqrt(chieuCao * chieuCao + canhGocVuong * canhGocVuong)); 
+
+                expectedAns.perimeter = dayLon + dayBe + (2 * canhBen);
+                expectedAns.area = ((dayLon + dayBe) * chieuCao) / 2;
+                
+                paramsText = `[RADAR] Đáy lớn: ${dayLon}m, Đáy bé: ${dayBe}m, Chiều cao: ${chieuCao}m, Cạnh bên: ${canhBen}m.`;
+                hintText = "Gợi ý: Radar nhận diện đây là một bề mặt Hình Thang Cân.";
+            }
+
+            document.getElementById('quizParams').innerText = paramsText;
+            document.getElementById('quizHint').innerText = hintText;
+
+            document.getElementById('ansPerimeter').value = "";
+            document.getElementById('ansArea').value = "";
+            document.getElementById('quizFeedback').innerText = "";
+            document.getElementById('quizOverlay').style.display = 'block';
+            document.getElementById('quizPopup').style.display = 'block';
+        };
+
+        // TÍNH TOÁN & CHẤM ĐIỂM CHUNG
+        let expectedAns = { perimeter: 0, area: 0 };
+        let currentQuizMode = "", activeShapeIndex = -1;
+
+        function calculatePolygon(points) {
+            let area = 0, perimeter = 0, j = points.length - 1;
+            let minY = points[0].y, maxY = points[0].y;
+
+            for (let i = 0; i < points.length; i++) {
+                area += (points[j].x + points[i].x) * (points[j].y - points[i].y);
+                let dx = points[i].x - points[j].x;
+                let dy = points[i].y - points[j].y;
+                perimeter += Math.sqrt(dx*dx + dy*dy);
+                j = i;
+
+                if(points[i].y < minY) minY = points[i].y;
+                if(points[i].y > maxY) maxY = points[i].y;
+            }
+            return { area: Math.abs(area / 2), perimeter: perimeter, boundingHeight: maxY - minY };
+        }
+
+        window.openQuiz = (points, mode, shapeName = "Vùng quét hiện tại", customHint = "") => {
+            currentQuizMode = mode;
+            let logic = calculatePolygon(points);
+            expectedAns.area = logic.area;
+            expectedAns.perimeter = logic.perimeter;
+
+            document.getElementById('quizTitle').innerText = mode === "Mode1" ? "Thông số Vùng Bot Đi Qua" : `GIẢI MÃ: ${shapeName}`;
+            
+            let paramsText = "[RADAR] Chiều dài các mép biên: ";
+            for(let i=0; i<points.length; i++) {
+                let j = (i + 1) % points.length;
+                let dx = points[i].x - points[j].x;
+                let dy = points[i].y - points[j].y;
+                paramsText += Math.round(Math.sqrt(dx*dx + dy*dy)) + "cm, ";
+            }
+            document.getElementById('quizParams').innerText = paramsText.slice(0, -2);
+            
+            let hintDOM = document.getElementById('quizHint');
+            if (mode === "Mode1") {
+                hintDOM.innerText = `Phân tích AI: Nếu đây là hình thang/bình hành, chiều cao ước tính ~${Math.round(logic.boundingHeight)} cm.`;
+            } else {
+                hintDOM.innerText = customHint || "";
+            }
+
+            document.getElementById('ansPerimeter').value = "";
+            document.getElementById('ansArea').value = "";
+            document.getElementById('quizFeedback').innerText = "";
+            document.getElementById('quizOverlay').style.display = 'block';
+            document.getElementById('quizPopup').style.display = 'block';
+        };
+
+        window.checkAnswer = () => {
+            let p = parseFloat(document.getElementById('ansPerimeter').value);
+            let a = parseFloat(document.getElementById('ansArea').value);
+            let feedback = document.getElementById('quizFeedback');
+
+            let pCorrect = Math.abs(p - expectedAns.perimeter) <= 5; 
+            let aCorrect = Math.abs(a - expectedAns.area) <= 50;
+
+            if(pCorrect && aCorrect) {
+                feedback.style.color = "#10b981";
+                feedback.innerText = "XÁC THỰC THÀNH CÔNG! ĐÃ NẠP 1 LÕI NĂNG LƯỢNG ⚡";
+                window.addStar();
+                setTimeout(() => {
+                    document.getElementById('quizOverlay').style.display = 'none';
+                    document.getElementById('quizPopup').style.display = 'none';
+                    if(currentQuizMode === "Mode2") handleMode2Success();
+                }, 1500);
+            } else {
+                feedback.style.color = "#ef4444";
+                feedback.innerText = "LỖI! Thông số sai lệch. Hãy tính toán lại.";
+                if(currentQuizMode === "Mode2") {
+                    setTimeout(() => {
+                        document.getElementById('quizOverlay').style.display = 'none';
+                        document.getElementById('quizPopup').style.display = 'none';
+                        alert("Hệ thống sập nguồn! Nhiệm vụ reset về Cấp độ 1.");
+                        currentLevel = 1;
+                        loadLevel();
+                    }, 1500);
+                } else if(currentQuizMode === "Mode3") {
+                    setTimeout(() => {
+                        document.getElementById('quizOverlay').style.display = 'none';
+                        document.getElementById('quizPopup').style.display = 'none';
+                        alert("Phân tích lỗi! Bộ phận này chưa được giải mã, hãy thử lại.");
+                    }, 1500);
+                }
+            }
+        };
+
+        function handleMode2Success() {
+            m2Shapes[activeShapeIndex].completed = true;
+            shapesCompleted++;
+            
+            const canvas = document.getElementById('canvasM2');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            m2Shapes.forEach(shape => {
+                ctx.beginPath();
+                ctx.moveTo(shape.points[0].x, shape.points[0].y);
+                shape.points.forEach(p => ctx.lineTo(p.x, p.y));
+                ctx.fillStyle = shape.completed ? 'rgba(51, 65, 85, 0.5)' : shape.color;
+                ctx.fill(); 
+                ctx.strokeStyle = '#94a3b8';
+                ctx.stroke();
+            });
+
+            if(shapesCompleted === m2Shapes.length) {
+                setTimeout(() => {
+                    alert(`CHỈ HUY XUẤT SẮC! Hoàn thành Cấp độ ${currentLevel}`);
+                    if(currentLevel < levelsData.length) {
+                        currentLevel++;
+                        loadLevel();
+                    } else {
+                        alert("TÍN HIỆU TOÀN THẮNG! BẠN ĐÃ CHINH PHỤC KHÔNG GIAN BÍ ẨN NÀY!");
+                        window.goMenu();
+                    }
+                }, 500);
+            }
+        }
+    </script>
+</body>
+</html>
